@@ -17,7 +17,10 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 
+from app.views import PostAnalysisView
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('posts/analysis/', PostAnalysisView.as_view(), name='post-analysis'),
     path('api/', include('app.urls')),
 ]

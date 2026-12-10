@@ -1,10 +1,11 @@
-from django.db.models import Avg
+from django.db.models import Avg, Count, Prefetch
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import BasePermission, SAFE_METHODS
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
-from .models import Grade
+from .models import Comment, Grade, Post
 
 
 class GradeSerializer(serializers.ModelSerializer):
@@ -49,3 +50,32 @@ class GradeViewSet(viewsets.ModelViewSet):
             avg=Avg("value")
         )
         return Response(list(averages))
+
+
+class PostAnalysisView(APIView):
+    def get(self, request):
+        posts = (
+            Post.objects.select_related("author")
+            .annotate(comments_count=Count("comments"))
+            .prefetch_related(
+                Prefetch(
+                    "comments",
+                    queryset=Comment.objects.select_related("author"),
+                )
+            )
+        )
+        return Response([
+            {
+                "title": post.title,
+                "author": post.author.username,
+                "comments_count": post.comments_count,
+                "comments": [
+                    {
+                        "text": comment.text,
+                        "author": comment.author.username,
+                    }
+                    for comment in post.comments.all()
+                ],
+            }
+            for post in posts
+        ])
